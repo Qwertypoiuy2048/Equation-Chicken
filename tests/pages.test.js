@@ -55,7 +55,7 @@ test('the turn page exposes verify and revert equation controls', () => {
   assert.match(browserScript, /Make one equation change before verifying/);
   assert.match(browserScript, /Change exactly one graph boundary at a time/);
   assert.match(browserScript, /changedBounds\(validation\.bounds, state\.bounds\)/);
-  assert.match(browserScript, /navigate\('index\.html'\)/);
+  assert.match(browserScript, /navigate\('game\.html'\)/);
   assert.match(browserScript, /Game\.revertEquation\(state\)/);
   assert.match(browserScript, /function equationExpression\(equation\)/);
   assert.match(browserScript, /function makeEquation\(expression\)/);
@@ -120,7 +120,7 @@ test('browser script contains the shared state and interaction entry points', ()
 
 test('shared CSS keeps hidden challenge sections hidden', () => {
   const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
-  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(css, /\.hidden\s*\{\s*display:\s*none\s*!important;/);
 });
 
 test('drawings and reference use separate colors without clearing the counter drawing', () => {

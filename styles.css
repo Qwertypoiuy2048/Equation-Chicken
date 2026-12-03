@@ -16,7 +16,7 @@
     box-sizing: border-box;
 }
 
-.hidden {
+[hidden] {
     display: none !important;
 }
 
@@ -549,6 +549,9 @@ main {
 }
 
 /* ↓ My Stuff: ↓*/
+.hidden {
+    display: none !important;
+}
 /* .new-game-options{
     display:grid;
     grid-template-columns: 1fr 1fr 3fr 1fr 1fr;
