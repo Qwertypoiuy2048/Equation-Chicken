@@ -1,4 +1,3 @@
-const STORAGE_KEY = 'equation-chicken-state';
 const canvasControllers = new WeakMap();
 let challengeGraphSketch = null;
 let finalGraphSketch = null;
@@ -11,16 +10,11 @@ let verifiedEquation = null;
 let verifiedTurnEdit = null;
 
 function loadState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return saved ? Game.createState(saved) : Game.createState();
-  } catch {
-    return Game.createState();
-  }
+  return EquationChickenRoom.loadState(saved => Game.createState(saved));
 }
 
 function saveState(state) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  EquationChickenRoom.saveState(state);
 }
 
 function playerName(player) {

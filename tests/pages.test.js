@@ -12,6 +12,7 @@ test('all primary pages load shared CSS, state, and browser scripts', () => {
     assert.match(html, /styles\.css/);
     assert.match(html, /equation\.js/);
     assert.match(html, /game-state\.js/);
+    assert.match(html, /room-adapter\.js/);
     assert.match(html, /script\.js/);
   }
 });
@@ -111,7 +112,8 @@ test('the challenge page contains the drawing and challenge controls', () => {
 
 test('browser script contains the shared state and interaction entry points', () => {
   const browserScript = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
-  assert.match(browserScript, /localStorage/);
+  assert.match(browserScript, /EquationChickenRoom\.loadState/);
+  assert.match(browserScript, /EquationChickenRoom\.saveState/);
   assert.match(browserScript, /renderChallengePage/);
   assert.match(browserScript, /finishMatch/);
   assert.match(browserScript, /data-action/);
