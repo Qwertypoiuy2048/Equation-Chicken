@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Equation Chicken · Your Turn</title>
+  <title>Equation Chicken · Start a game</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="equation.js" defer></script>
-  <script src="game-state.js" defer></script>
-  <script src="script.js" defer></script>
+  <script src="room.js" defer></script>
+  <script src="room-adapter.js" defer></script>
 </head>
+
 <body>
   <div class="shell">
     <header class="topbar">
@@ -16,52 +17,29 @@
         <div class="eyebrow">Two-player graphing game</div>
         <h1>Equation Chicken</h1>
       </div>
-      <div class="scoreboard" aria-label="Current score">
-        <div><span class="eyebrow">Player 1</span><strong data-score-player="1">0</strong></div>
-        <div><span class="eyebrow">Player 2</span><strong data-score-player="2">0</strong></div>
-      </div>
     </header>
 
-    <nav class="page-nav" aria-label="Game pages">
-      <a class="page-link active" href="index.html" aria-current="page">Turn</a>
-      <a class="page-link" href="challenge.html">Challenge</a>
-      <a class="page-link" href="result.html">Result</a>
-    </nav>
-
     <main>
-      <section class="panel">
-        <div class="turn-header">
-          <div><div class="eyebrow">Match <span data-match-number>1</span></div><h2><span data-current-player-name>Player 1</span>'s turn</h2></div>
-          <div class="eyebrow">Removals remaining: P1 2 · P2 1</div>
+      <section class="game-options">
+        <h2>Start or Create a game</h2>
+        <!-- 3 choices, "Create Game", "Join Game", "Play Local" -->
+        <!-- Join Game is main feature on page with a box for entering 4 digit game code -->
+        <div class="new-game-options">
+          <button class="create" type="button">Create Game</button>
+
+          <form class="join-game">
+            <label for="join-game-code">Enter 4-digit game code</label>
+            <input id="join-game-code" type="text" pattern="[0-9]{4}" maxlength="4" required>
+            <button class="action" type="submit">Join Game</button>
+          </form>
+
+          <button class="play-local hidden" type="button">Play Local</button>
+          <button class="play-online hidden" type="button">Play Online</button>
         </div>
-        <div class="meta"><span>Valid graphable equation</span><span>One action per turn</span></div>
-        <p class="screen-instructions">Choose Alter Equation to make one legal change, or Challenge the other player to graph the current equation.</p>
-        <div class="equation" aria-label="Current equation" data-equation>y = x</div>
-        <section id="edit-actions" class="equation-editor-panel" hidden>
-          <label class="equation-editor-label" for="equation-editor">Edit equation</label>
-          <div class="equation-input-wrap"><span class="equation-prefix" aria-hidden="true">y =</span><input id="equation-editor" class="equation-editor" type="text" value="x" aria-label="Right side of equation" aria-describedby="equation-message" autocomplete="off"></div>
-          <div id="equation-preview" class="equation-preview" aria-label="Equation token preview"></div>
-          <p id="equation-message" class="equation-message" role="status" aria-live="polite"></p>
-          <div class="actions"><button class="action primary" type="button" data-action="verify-equation">Verify</button><button class="action" type="button" data-action="accept-equation" disabled>Accept</button><button class="action" type="button" data-action="revert-equation">Revert</button></div>
-        </section>
-        <section id="bounds-actions" class="equation-editor-panel" hidden>
-          <div class="equation-editor-label">Edit graph bounds</div>
-          <p class="hint">Change exactly one boundary. The equation cannot be edited in the same turn.</p>
-          <div class="turn-bounds-editor" aria-label="Graph boundary editor">
-            <label>x min <input id="turn-x-min" type="number" step="any"></label>
-            <label>x max <input id="turn-x-max" type="number" step="any"></label>
-            <label>y min <input id="turn-y-min" type="number" step="any"></label>
-            <label>y max <input id="turn-y-max" type="number" step="any"></label>
-          </div>
-          <p id="bounds-message" class="equation-message" role="status" aria-live="polite"></p>
-          <div class="actions"><button class="action primary" type="button" data-action="verify-bounds">Verify</button><button class="action" type="button" data-action="accept-bounds" disabled>Accept</button><button class="action" type="button" data-action="revert-bounds">Revert</button></div>
-        </section>
-        <!-- Token bans are reserved for a future feature and are intentionally hidden in V0.1. -->
-        <!-- <p class="banned"><strong>Banned this match:</strong> 4, ^</p> -->
-        <div id="turn-actions" class="actions"><button class="action" type="button" data-action="start-edit">Alter equation</button><button class="action" type="button" data-action="start-bounds">Alter graph bounds</button><a class="action primary" href="challenge.html" data-action="start-challenge">Challenge the other player</a></div>
-        <p class="history"><strong>Equation history:</strong> <span data-equation-history>y = x</span></p>
       </section>
     </main>
+
   </div>
 </body>
+
 </html>
