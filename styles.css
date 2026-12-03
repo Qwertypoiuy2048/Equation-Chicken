@@ -16,7 +16,7 @@
     box-sizing: border-box;
 }
 
-[hidden] {
+.hidden {
     display: none !important;
 }
 
@@ -244,7 +244,7 @@ main {
     background: #f8fafc;
 }
 
-.turn-bounds-editor > .equation-editor-label {
+.turn-bounds-editor>.equation-editor-label {
     width: 100%;
     margin: 0;
 }
@@ -547,6 +547,38 @@ main {
     justify-content: center;
     margin-top: 28px;
 }
+
+/* ↓ My Stuff: ↓*/
+/* .new-game-options{
+    display:grid;
+    grid-template-columns: 1fr 1fr 3fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+}
+.create{
+    grid-column: 1;
+    grid-row: 1;
+}
+.join-game{
+    grid-column: 3;
+    grid-row: 2;
+} */
+/* .play-local {
+    display: none;
+}
+
+.play-online {
+    display: none;
+} */
+
+.new-game-options {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ↑ My Stuff: ↑*/
+
 
 @media (max-width: 640px) {
     .shell {

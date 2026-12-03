@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const pages = ['index.html', 'challenge.html', 'result.html'];
+const pages = ['game.html', 'challenge.html', 'result.html'];
 
 test('all primary pages load shared CSS, state, and browser scripts', () => {
   for (const page of pages) {
@@ -17,7 +17,7 @@ test('all primary pages load shared CSS, state, and browser scripts', () => {
 });
 
 test('the turn page binds its displayed equation to shared state', () => {
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'game.html'), 'utf8');
   const browserScript = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
   assert.match(html, /id="equation-editor"/);
   assert.match(html, /class="equation-prefix"[^>]*>y =</);
@@ -33,7 +33,7 @@ test('the turn page binds its displayed equation to shared state', () => {
 });
 
 test('the turn page exposes verify and revert equation controls', () => {
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'game.html'), 'utf8');
   const browserScript = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
   assert.match(html, /id="equation-editor"/);
   assert.match(html, /id="turn-actions"/);

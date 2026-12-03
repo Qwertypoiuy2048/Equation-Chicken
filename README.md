@@ -142,7 +142,7 @@ The graph automatically chooses readable tick spacing based on the visible range
 
 ## Wireframe
 
-The V0.1 implementation is split into [index.html](index.html), [challenge.html](challenge.html), and [result.html](result.html), with shared behavior in [script.js](script.js), equation parsing in [equation.js](equation.js), graph rendering and pointer input in [graph-sketch.js](graph-sketch.js), and shared styling in [styles.css](styles.css). The original prototype remains available in [wireframe.html](wireframe.html). The testing strategy is tracked in [TEST_PLAN.md](TEST_PLAN.md).
+The V0.1 implementation is split into [game.html](game.html), [challenge.html](challenge.html), and [result.html](result.html), with shared behavior in [script.js](script.js), equation parsing in [equation.js](equation.js), graph rendering and pointer input in [graph-sketch.js](graph-sketch.js), and shared styling in [styles.css](styles.css). The original prototype remains available in [wireframe.html](wireframe.html). The testing strategy is tracked in [TEST_PLAN.md](TEST_PLAN.md).
 
 ## Program structure
 

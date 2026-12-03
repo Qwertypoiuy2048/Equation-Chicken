@@ -520,7 +520,7 @@ document.addEventListener('click', event => {
     saveState(state);
     verifiedEquation = null;
     verifiedTurnEdit = null;
-    navigate('index.html');
+    navigate('game.html');
     return;
   }
 
@@ -536,7 +536,7 @@ document.addEventListener('click', event => {
     saveState(state);
     verifiedEquation = null;
     verifiedTurnEdit = null;
-    navigate('index.html');
+    navigate('game.html');
     return;
   }
 
@@ -578,7 +578,7 @@ document.addEventListener('click', event => {
   if (target.dataset.action === 'next-match') {
     event.preventDefault();
     resetForNextMatch(state);
-    navigate('index.html');
+    navigate('game.html');
     return;
   }
 
