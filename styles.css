@@ -552,12 +552,13 @@ main {
 .hidden {
     display: none !important;
 }
+
 /* .new-game-options{
     display:grid;
     grid-template-columns: 1fr 1fr 3fr 1fr 1fr;
     grid-template-rows: 1fr 1fr;
 }
-.create{
+.create-game{
     grid-column: 1;
     grid-row: 1;
 }
