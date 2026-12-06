@@ -13,6 +13,7 @@
 })(typeof globalThis === 'object' ? globalThis : this, function createRoomAdapter(root) {
   const LOCAL_STATE_KEY = 'equation-chicken-state';
   const SESSION_KEY = 'equation-chicken-session-id';
+  const ROOM_CONTEXT_KEY = 'equation-chicken-room-context';
   let supabaseClient = null;
 
   function loadState(createState) {
@@ -36,6 +37,38 @@
       storage.setItem(SESSION_KEY, sessionId);
     }
     return sessionId;
+  }
+
+  function saveRoomContext(result) {
+    if (!result || !result.room || !result.room.id) {
+      throw new Error('A room result is required to save room context.');
+    }
+
+    const context = {
+      mode: 'online',
+      roomId: result.room.id,
+      roomCode: result.room.room_code,
+      playerNumber: result.playerNumber,
+      sessionId: result.sessionId,
+      stateVersion: result.room.state_version,
+      roomStatus: result.room.status
+    };
+
+    root.localStorage.setItem(ROOM_CONTEXT_KEY, JSON.stringify(context));
+    return context;
+  }
+
+  function loadRoomContext() {
+    try {
+      const saved = root.localStorage.getItem(ROOM_CONTEXT_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearRoomContext() {
+    root.localStorage.removeItem(ROOM_CONTEXT_KEY);
   }
 
   function configure(config = {}) {
@@ -145,6 +178,9 @@
     loadState,
     saveState,
     getOrCreateSessionId,
+    saveRoomContext,
+    loadRoomContext,
+    clearRoomContext,
     configure,
     isOnlineConfigured,
     generateRoomCode,

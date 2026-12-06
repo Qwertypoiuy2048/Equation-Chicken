@@ -33,3 +33,42 @@ test('room adapter returns a default state when stored data is invalid', () => {
     global.localStorage = previousStorage;
   }
 });
+
+test('room adapter saves and loads room context from a room result', () => {
+  const values = new Map();
+  const previousStorage = global.localStorage;
+  global.localStorage = {
+    getItem: key => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+
+  try {
+    const result = {
+      room: {
+        id: 'room-id',
+        room_code: 'ABCD',
+        state_version: 0,
+        status: 'waiting'
+      },
+      playerNumber: 1,
+      sessionId: 'session-id'
+    };
+
+    assert.deepEqual(Room.saveRoomContext(result), {
+      mode: 'online',
+      roomId: 'room-id',
+      roomCode: 'ABCD',
+      playerNumber: 1,
+      sessionId: 'session-id',
+      stateVersion: 0,
+      roomStatus: 'waiting'
+    });
+    assert.deepEqual(Room.loadRoomContext(), Room.saveRoomContext(result));
+
+    Room.clearRoomContext();
+    assert.equal(Room.loadRoomContext(), null);
+  } finally {
+    global.localStorage = previousStorage;
+  }
+});
