@@ -1,12 +1,3 @@
-// const playLocalButton = document.querySelector(".play-local")
-// const playOnlineButton = document.querySelector(".play-online")
-// const joinGameButton = document.querySelector(".join-game")
-// const createGameButton = document.querySelector(".create-game")
-// const gameCode = document.querySelector("#join-game-code")
-
-// import EquationChicken from room-adapter.js
-// import EquationChickenRoom from room-adapter.js
-
 
 const createButton = document.querySelector('.create-game');
 createButton.addEventListener('click', function () {
@@ -19,7 +10,7 @@ createButton.addEventListener('click', function () {
 
 join_button = document.querySelector(".join-game");
 join_button.addEventListener("click", function (event) {
-    event.preventDefault();    
+    event.preventDefault();
     // Attempts to join a game with the provided game code
     const gameCode = document.querySelector("#join-game-code").value;
     // Do API stuff
@@ -43,10 +34,27 @@ join_button.addEventListener("click", function () {
 
 
 join_button = document.querySelector(".play-online");
-join_button.addEventListener("click", function () {
-    // makes a new blank game
-    const state = EquationChicken.createState();
-    EquationChickenRoom.saveState(state);
+join_button.addEventListener("click", async function () {
+    try {
+        // makes a new blank game
+        const state = EquationChicken.createState();
 
+        const result = await EquationChickenRoom.createRoom(state);
+
+        EquationChickenRoom.saveRoomContext(result);
+
+        // Doing this again but with more search thingys
+        const url = new URL('game.html', window.location.href);
+
+        url.searchParams.set('mode', 'online');
+        url.searchParams.set('roomId', result.room.id);
+        url.searchParams.set('roomCode', result.room.room_code);
+
+        window.location.assign(url.href);
+
+        EquationChickenRoom.saveState(state);
+    } catch (error) {
+        console.console.warn(error);
+    }
 });
 
