@@ -1,21 +1,23 @@
 /*
- * Storage boundary for game state.
+ * Room and game-state adapter.
  *
- * The local implementation still uses localStorage, but the rest of the
- * application talks to this adapter instead of depending on browser storage
- * directly. An online room implementation can replace these functions later
- * without changing the game UI or rules.
+ * Local mode uses localStorage and needs no backend. Online mode uses the
+ * Supabase RPCs and realtime publication defined in supabase-schema.sql.
+ * The rest of the application should depend on this file instead of calling
+ * either storage mechanism directly.
  */
 (function attachRoomAdapter(root, factory) {
-  const api = factory();
+  const api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.EquationChickenRoom = api;
-})(typeof globalThis === 'object' ? globalThis : this, function createRoomAdapter() {
+})(typeof globalThis === 'object' ? globalThis : this, function createRoomAdapter(root) {
   const LOCAL_STATE_KEY = 'equation-chicken-state';
+  const SESSION_KEY = 'equation-chicken-session-id';
+  let supabaseClient = null;
 
   function loadState(createState) {
     try {
-      const saved = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY));
+      const saved = JSON.parse(root.localStorage.getItem(LOCAL_STATE_KEY));
       return saved ? createState(saved) : createState();
     } catch {
       return createState();
@@ -23,11 +25,134 @@
   }
 
   function saveState(state) {
-    localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(state));
+    root.localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(state));
+  }
+
+  function getOrCreateSessionId() {
+    const storage = root.localStorage;
+    let sessionId = storage.getItem(SESSION_KEY);
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      storage.setItem(SESSION_KEY, sessionId);
+    }
+    return sessionId;
+  }
+
+  function configure(config = {}) {
+    if (config.client) {
+      supabaseClient = config.client;
+      return supabaseClient;
+    }
+
+    const settings = { ...(root.EquationChickenSupabaseConfig || {}), ...config };
+    const library = root.supabase;
+    if (!settings.url || !settings.anonKey) {
+      throw new Error('Supabase URL and publishable key are required for online mode.');
+    }
+    if (!library || typeof library.createClient !== 'function') {
+      throw new Error('The Supabase client library is not loaded.');
+    }
+    supabaseClient = library.createClient(settings.url, settings.anonKey);
+    return supabaseClient;
+  }
+
+  function isOnlineConfigured() {
+    const settings = root.EquationChickenSupabaseConfig || {};
+    return Boolean(supabaseClient || (settings.url && settings.anonKey));
+  }
+
+  function client() {
+    if (!supabaseClient) configure();
+    return supabaseClient;
+  }
+
+  function roomFromRpc(data) {
+    return Array.isArray(data) ? data[0] || null : data || null;
+  }
+
+  function ensureRoom(room) {
+    if (!room) throw new Error('Supabase returned no room.');
+    return room;
+  }
+
+  function generateRoomCode(length = 4) {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const values = new Uint32Array(length);
+    crypto.getRandomValues(values);
+    return Array.from(values, value => alphabet[value % alphabet.length]).join('');
+  }
+
+  async function createRoom(initialState, roomCode = generateRoomCode()) {
+    const sessionId = getOrCreateSessionId();
+    const { data, error } = await client().rpc('create_room', {
+      p_room_code: roomCode,
+      p_session_id: sessionId,
+      p_initial_state: initialState || {}
+    });
+    if (error) throw error;
+    return { room: ensureRoom(roomFromRpc(data)), playerNumber: 1, sessionId };
+  }
+
+  async function joinRoom(roomCode) {
+    const sessionId = getOrCreateSessionId();
+    const { data, error } = await client().rpc('join_room', {
+      p_room_code: roomCode,
+      p_session_id: sessionId
+    });
+    if (error) throw error;
+    const room = ensureRoom(roomFromRpc(data));
+    return { room, playerNumber: room.player_1_session === sessionId ? 1 : 2, sessionId };
+  }
+
+  async function getRoom(roomId) {
+    const { data, error } = await client().from('rooms').select('*').eq('id', roomId).maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  async function publishRoomState(roomId, state, expectedVersion, sessionId = getOrCreateSessionId()) {
+    const { data, error } = await client().rpc('publish_room_state', {
+      p_room_id: roomId,
+      p_expected_version: expectedVersion,
+      p_session_id: sessionId,
+      p_state: state
+    });
+    if (error) throw error;
+    return ensureRoom(roomFromRpc(data));
+  }
+
+  function subscribeToRoom(roomId, onRoomUpdate, onConnectionChange = () => {}) {
+    const channel = client()
+      .channel(`equation-chicken-room-${roomId}`)
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}`
+      }, payload => onRoomUpdate(payload.new))
+      .subscribe(status => onConnectionChange({
+        connected: status === 'SUBSCRIBED',
+        status
+      }));
+
+    return () => client().removeChannel(channel);
+  }
+
+  async function leaveRoom(roomId) {
+    if (!supabaseClient || !roomId) return;
+    const channel = supabaseClient.getChannels().find(item => item.topic.endsWith(roomId));
+    if (channel) await supabaseClient.removeChannel(channel);
   }
 
   return {
     loadState,
-    saveState
+    saveState,
+    getOrCreateSessionId,
+    configure,
+    isOnlineConfigured,
+    generateRoomCode,
+    createRoom,
+    joinRoom,
+    getRoom,
+    subscribeToRoom,
+    publishRoomState,
+    leaveRoom
   };
 });
