@@ -13,8 +13,8 @@ join_button.addEventListener("submit", async function (event) {
     event.preventDefault();
     // Attempts to join a game with the provided game code
     const gameCode = document.querySelector("#join-game-code").value.trim().toUpperCase();
-    
-    if (gameCode != "4444") {  // TODO better logic
+
+    if (!isValidCode(gameCode)) {
         alert('Room code not found.');
         return;
     }

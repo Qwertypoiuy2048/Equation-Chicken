@@ -2,6 +2,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Room = require('../room-adapter.js');
 
+test('room adapter validates room-code format', () => {
+  assert.equal(Room.isValidCode('ABCD'), true);
+  assert.equal(Room.isValidCode('abcd'), true);
+  assert.equal(Room.isValidCode(' ABCD '), true);
+  assert.equal(Room.isValidCode('AB23Z9'), true);
+  assert.equal(Room.isValidCode('ABC'), false);
+  assert.equal(Room.isValidCode('ABCDEFGHIJKLM'), false);
+  assert.equal(Room.isValidCode('AB!D'), false);
+  assert.equal(Room.isValidCode('AB01'), false);
+  assert.equal(Room.isValidCode(null), false);
+  assert.equal(Room.isValidCode(1234), false);
+});
+
 test('room adapter saves and loads state through its local implementation', () => {
   const values = new Map();
   const previousStorage = global.localStorage;

@@ -109,10 +109,16 @@
   }
 
   function generateRoomCode(length = 4) {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     const values = new Uint32Array(length);
     crypto.getRandomValues(values);
     return Array.from(values, value => alphabet[value % alphabet.length]).join('');
+  }
+
+  function isValidCode(code) {
+    if (typeof code !== 'string') return false;
+    const normalized = code.trim().toUpperCase();
+    return /^[A-HJKMNP-Z2-9]{4}$/.test(normalized);
   }
 
   async function createRoom(initialState, roomCode = generateRoomCode()) {
@@ -184,6 +190,7 @@
     configure,
     isOnlineConfigured,
     generateRoomCode,
+    isValidCode,
     createRoom,
     joinRoom,
     getRoom,
