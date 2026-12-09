@@ -583,9 +583,9 @@ main {
     display: none !important;
 }
 #errors{
-    border: darkred 2px solid;
-    background-color: #8a3030;
-    text-emphasis: bold;
+    border: var(--danger) 2px solid;
+    color: var(--danger);
+    text-align: center; 
 }
 
 .new-game-options {

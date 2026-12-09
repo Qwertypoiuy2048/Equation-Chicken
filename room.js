@@ -81,6 +81,6 @@ const errorBox = document.querySelector("#errors")
 function showError(error){
     errorBox.classList.remove("hidden")
     // AI's help making this more accessible
-    const message = error instanceof Error ? error.message : String(error);
+    const message = EquationChickenRoom.formatError(error);
     errorBox.textContent = message;
 }
