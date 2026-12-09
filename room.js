@@ -2,9 +2,9 @@
 const createButton = document.querySelector('.create-game');
 createButton.addEventListener('click', function () {
     // Shows the new game options when the "Create" button is clicked
-    document.querySelector(".play-local").classList.remove("hidden");
+    document.querySelector(".play-local" ).classList.remove("hidden");
     document.querySelector(".play-online").classList.remove("hidden");
-    document.querySelector(".join-game").classList.add("hidden");
+    document.querySelector(".join-game"  ).classList.add("hidden");
     document.querySelector(".create-game").classList.add("hidden");
 });
 
@@ -15,7 +15,7 @@ join_button.addEventListener("submit", async function (event) {
     const gameCode = document.querySelector("#join-game-code").value.trim().toUpperCase();
 
     if (!EquationChickenRoom.isValidCode(gameCode)) {
-        alert('Room code not found.');
+        showError('Invalid Room code.');
         return;
     }
 
@@ -31,10 +31,9 @@ join_button.addEventListener("submit", async function (event) {
         url.searchParams.set('roomId', result.room.id);
         url.searchParams.set('roomCode', result.room.room_code);
 
-
         window.location.assign(url.href);
     } catch (error) {
-        console.warn(error);
+        showError(error);
     }
 
 });
@@ -72,11 +71,14 @@ join_button.addEventListener("click", async function () {
         url.searchParams.set('roomId', result.room.id);
         url.searchParams.set('roomCode', result.room.room_code);
         
-        EquationChickenRoom.saveState(state);
-
         window.location.assign(url.href);
     } catch (error) {
-        console.warn(error);
+        showError(error);
     }
 });
 
+const errorBox = document.querySelector("#errors")
+function showError(error){
+    errorBox.classList.remove("hidden")
+    errorBox.innerHTML = `${error.message}`
+}

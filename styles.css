@@ -552,27 +552,11 @@ main {
 .hidden {
     display: none !important;
 }
-
-/* .new-game-options{
-    display:grid;
-    grid-template-columns: 1fr 1fr 3fr 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
+#errors{
+    border: darkred 2px solid;
+    background-color: #8a3030;
+    text-emphasis: bold;
 }
-.create-game{
-    grid-column: 1;
-    grid-row: 1;
-}
-.join-game{
-    grid-column: 3;
-    grid-row: 2;
-} */
-/* .play-local {
-    display: none;
-}
-
-.play-online {
-    display: none;
-} */
 
 .new-game-options {
     display: flex;
