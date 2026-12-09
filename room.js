@@ -14,7 +14,7 @@ join_button.addEventListener("submit", async function (event) {
     // Attempts to join a game with the provided game code
     const gameCode = document.querySelector("#join-game-code").value.trim().toUpperCase();
 
-    if (!isValidCode(gameCode)) {
+    if (!EquationChickenRoom.isValidCode(gameCode)) {
         alert('Room code not found.');
         return;
     }
@@ -31,7 +31,6 @@ join_button.addEventListener("submit", async function (event) {
         url.searchParams.set('roomId', result.room.id);
         url.searchParams.set('roomCode', result.room.room_code);
 
-        EquationChickenRoom.saveState(state);
 
         window.location.assign(url.href);
     } catch (error) {

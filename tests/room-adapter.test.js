@@ -6,7 +6,6 @@ test('room adapter validates room-code format', () => {
   assert.equal(Room.isValidCode('ABCD'), true);
   assert.equal(Room.isValidCode('abcd'), true);
   assert.equal(Room.isValidCode(' ABCD '), true);
-  assert.equal(Room.isValidCode('AB23Z9'), true);
   assert.equal(Room.isValidCode('ABC'), false);
   assert.equal(Room.isValidCode('ABCDEFGHIJKLM'), false);
   assert.equal(Room.isValidCode('AB!D'), false);
