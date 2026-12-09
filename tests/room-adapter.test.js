@@ -14,6 +14,14 @@ test('room adapter validates room-code format', () => {
   assert.equal(Room.isValidCode(1234), false);
 });
 
+test('room adapter formats provider errors for users', () => {
+  assert.equal(Room.formatError({ message: 'Room not found' }), 'Room not found');
+  assert.equal(Room.formatError(new Error('Network failed')), 'Network failed');
+  assert.equal(Room.formatError({ error_description: 'Bad configuration' }), 'Bad configuration');
+  assert.equal(Room.formatError('Network failed'), 'Network failed');
+  assert.equal(Room.formatError({ code: 'PGRST123' }), '{"code":"PGRST123"}');
+});
+
 test('room adapter saves and loads state through its local implementation', () => {
   const values = new Map();
   const previousStorage = global.localStorage;

@@ -83,6 +83,23 @@ button {
     color: var(--danger);
 }
 
+.room-code-display {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 12px 0 0;
+    padding: 14px 18px;
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+}
+
+.room-code-display strong {
+    color: var(--accent);
+    font-size: 28px;
+    letter-spacing: .18em;
+}
+
 .topbar {
     padding: 20px 24px;
     display: flex;

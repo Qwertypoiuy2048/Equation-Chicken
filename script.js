@@ -72,6 +72,15 @@ function setOnlineStatus(message, kind = 'info') {
   status.classList.toggle('error', kind === 'error');
 }
 
+function setRoomCodeDisplay() {
+  document.querySelectorAll('[data-room-code-display]').forEach(display => {
+    const visible = isOnlineMode() && Boolean(gameSession.roomCode);
+    display.hidden = !visible;
+    const value = display.querySelector('[data-room-code-value]');
+    if (value) value.textContent = gameSession.roomCode || '';
+  });
+}
+
 function roomStatusMessage(connectionStatus = null) {
   if (gameSession.roomStatus === 'waiting') return 'Waiting for the other player to join.';
   if (connectionStatus && connectionStatus !== 'SUBSCRIBED') return `Room connection: ${connectionStatus.toLowerCase()}.`;
@@ -186,7 +195,7 @@ async function reloadOnlineState(message = 'The game changed. Review the latest 
     renderOnlineState(room.state_json);
     setOnlineStatus(message, 'error');
   } catch (error) {
-    setOnlineStatus(error instanceof Error ? error.message : String(error), 'error');
+    setOnlineStatus(EquationChickenRoom.formatError(error), 'error');
   }
 }
 
@@ -860,6 +869,7 @@ async function bootstrapOnlineMode() {
   gameSession.roomCode = params.get('roomCode') || context?.roomCode || null;
   gameSession.playerNumber = context?.playerNumber || null;
   gameSession.sessionId = context?.sessionId || EquationChickenRoom.getOrCreateSessionId();
+  setRoomCodeDisplay();
   setOnlineStatus('Connecting to the online room...');
   preserveOnlineLinks();
 
@@ -876,6 +886,7 @@ async function bootstrapOnlineMode() {
     }
     gameSession.stateVersion = room.state_version;
     renderOnlineState(room.state_json);
+    setRoomCodeDisplay();
     setOnlineStatus(roomStatusMessage());
 
     gameSession.unsubscribe = EquationChickenRoom.subscribeToRoom(
@@ -884,18 +895,34 @@ async function bootstrapOnlineMode() {
         gameSession.roomStatus = updatedRoom.status;
         gameSession.stateVersion = updatedRoom.state_version;
         renderOnlineState(updatedRoom.state_json);
+        setRoomCodeDisplay();
         setOnlineStatus(roomStatusMessage());
       },
       connection => setOnlineStatus(roomStatusMessage(connection.status), connection.connected ? 'info' : 'error')
     );
   } catch (error) {
-    setOnlineStatus(error instanceof Error ? error.message : String(error), 'error');
+    setOnlineStatus(EquationChickenRoom.formatError(error), 'error');
   }
+}
+
+function onlinePageForState(state) {
+  if (state.phase === 'graphing' || state.phase === 'judgment' || state.phase === 'rejected' || state.phase === 'accepted') return 'challenge.html';
+  if (state.phase === 'final-judgment' || state.phase === 'result') return 'result.html';
+  return 'game.html';
+}
+
+function redirectForOnlinePhase(state) {
+  const currentPage = decodeURIComponent(window.location.pathname.split('/').pop() || 'game.html');
+  const targetPage = onlinePageForState(state);
+  if (currentPage === targetPage) return false;
+  navigate(targetPage);
+  return true;
 }
 
 function renderOnlineState(serializedState) {
   gameSession.state = Game.createState(serializedState);
   const state = gameSession.state;
+  if (redirectForOnlinePhase(state)) return;
   if (document.querySelector('#drawing-board')) renderChallengePage(state);
   if (document.querySelector('[data-current-player-name]')) renderTurnPage(state);
   if (document.querySelector('[data-winner-name]')) renderResultPage(state);

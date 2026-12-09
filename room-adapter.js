@@ -108,6 +108,19 @@
     return room;
   }
 
+  function formatError(error) {
+    if (typeof error === 'string') return error;
+    if (error && typeof error.message === 'string' && error.message) return error.message;
+    if (error && typeof error.error_description === 'string' && error.error_description) return error.error_description;
+    if (error && typeof error.statusText === 'string' && error.statusText) return error.statusText;
+    try {
+      const serialized = JSON.stringify(error);
+      return serialized && serialized !== '{}' ? serialized : 'An unexpected error occurred.';
+    } catch {
+      return 'An unexpected error occurred.';
+    }
+  }
+
   function generateRoomCode(length = 4) {
     const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     const values = new Uint32Array(length);
@@ -189,6 +202,7 @@
     clearRoomContext,
     configure,
     isOnlineConfigured,
+    formatError,
     generateRoomCode,
     isValidCode,
     createRoom,
