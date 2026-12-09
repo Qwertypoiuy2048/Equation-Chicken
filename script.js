@@ -645,10 +645,14 @@ document.addEventListener('input', event => {
   }
 });
 
-const state = loadState();
-if (document.querySelector('#drawing-board')) renderChallengePage(state);
-if (document.querySelector('[data-current-player-name]')) renderTurnPage(state);
-if (document.querySelector('[data-winner-name]')) renderResultPage(state);
+const params = new URLSearchParams(window.location.search);
+const mode = params.get('mode');
+if (mode == "local") {
+  const state = loadState();
+  if (document.querySelector('#drawing-board')) renderChallengePage(state);
+  if (document.querySelector('[data-current-player-name]')) renderTurnPage(state);
+  if (document.querySelector('[data-winner-name]')) renderResultPage(state);
+}
 
 function renderResultPage(currentState) {
   updateSharedText(currentState);

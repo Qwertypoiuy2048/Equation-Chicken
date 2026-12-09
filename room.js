@@ -80,5 +80,7 @@ join_button.addEventListener("click", async function () {
 const errorBox = document.querySelector("#errors")
 function showError(error){
     errorBox.classList.remove("hidden")
-    errorBox.innerHTML = `${error.message}`
+    // AI's help making this more accessible
+    const message = error instanceof Error ? error.message : String(error);
+    errorBox.textContent = message;
 }

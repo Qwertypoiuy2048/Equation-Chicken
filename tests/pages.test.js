@@ -12,6 +12,7 @@ test('all primary pages load shared CSS, state, and browser scripts', () => {
     assert.match(html, /styles\.css/);
     assert.match(html, /equation\.js/);
     assert.match(html, /game-state\.js/);
+    assert.match(html, /supabase-config\.js/);
     assert.match(html, /room-adapter\.js/);
     assert.match(html, /script\.js/);
   }
