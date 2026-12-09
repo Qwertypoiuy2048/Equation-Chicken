@@ -8,13 +8,45 @@ const Game = typeof EquationChicken === 'object' ? EquationChicken : null;
 const DEFAULT_STATE = Game ? Game.DEFAULT_STATE : {};
 let verifiedEquation = null;
 let verifiedTurnEdit = null;
+const gameSession = {
+  mode: 'local',
+  state: null,
+  roomId: null,
+  roomCode: null,
+  playerNumber: null,
+  sessionId: null,
+  stateVersion: 0,
+  unsubscribe: null
+};
 
 function loadState() {
+  if (gameSession.mode === 'online' && gameSession.state) {
+    return gameSession.state;
+  }
   return EquationChickenRoom.loadState(saved => Game.createState(saved));
 }
 
 function saveState(state) {
-  EquationChickenRoom.saveState(state);
+  if (gameSession.mode !== 'online') {
+    EquationChickenRoom.saveState(state);
+    return Promise.resolve(state);
+  }
+
+  if (!gameSession.roomId || !gameSession.sessionId) {
+    return Promise.reject(new Error('Online room context is not ready.'));
+  }
+
+  gameSession.state = Game.createState(state);
+  return EquationChickenRoom.publishRoomState(
+    gameSession.roomId,
+    gameSession.state,
+    gameSession.stateVersion,
+    gameSession.sessionId
+  ).then(room => {
+    gameSession.stateVersion = room.state_version;
+    gameSession.state = Game.createState(room.state_json);
+    return gameSession.state;
+  });
 }
 
 function playerName(player) {
@@ -81,7 +113,13 @@ function updateSharedText(state) {
 }
 
 function navigate(url) {
-  window.location.href = url;
+  const destination = new URL(url, window.location.href);
+  if (gameSession.mode === 'online') {
+    destination.searchParams.set('mode', 'online');
+    destination.searchParams.set('roomId', gameSession.roomId);
+    destination.searchParams.set('roomCode', gameSession.roomCode);
+  }
+  window.location.href = destination.href;
 }
 
 function startChallenge(state) {
@@ -647,8 +685,56 @@ document.addEventListener('input', event => {
 
 const params = new URLSearchParams(window.location.search);
 const mode = params.get('mode');
-if (mode == "local") {
+if (mode == "online") {
+  bootstrapOnlineMode();
+}
+else {
   const state = loadState();
+  if (document.querySelector('#drawing-board')) renderChallengePage(state);
+  if (document.querySelector('[data-current-player-name]')) renderTurnPage(state);
+  if (document.querySelector('[data-winner-name]')) renderResultPage(state);
+}
+
+async function bootstrapOnlineMode() {
+  const context = EquationChickenRoom.loadRoomContext();
+  const roomId = params.get('roomId') || context?.roomId;
+  if (!roomId) {
+    console.warn('Online mode requires a roomId.');
+    return;
+  }
+
+  gameSession.mode = 'online';
+  gameSession.roomId = roomId;
+  gameSession.roomCode = params.get('roomCode') || context?.roomCode || null;
+  gameSession.playerNumber = context?.playerNumber || null;
+  gameSession.sessionId = context?.sessionId || EquationChickenRoom.getOrCreateSessionId();
+
+  try {
+    const room = await EquationChickenRoom.getRoom(roomId);
+    if (!room) {
+      console.warn('Online room was not found.');
+      return;
+    }
+
+    gameSession.stateVersion = room.state_version;
+    renderOnlineState(room.state_json);
+
+    gameSession.unsubscribe = EquationChickenRoom.subscribeToRoom(
+      roomId,
+      updatedRoom => {
+        gameSession.stateVersion = updatedRoom.state_version;
+        renderOnlineState(updatedRoom.state_json);
+      },
+      connection => console.log('Online room connection:', connection.status)
+    );
+  } catch (error) {
+    console.warn('Unable to load online room:', error);
+  }
+}
+
+function renderOnlineState(serializedState) {
+  gameSession.state = Game.createState(serializedState);
+  const state = gameSession.state;
   if (document.querySelector('#drawing-board')) renderChallengePage(state);
   if (document.querySelector('[data-current-player-name]')) renderTurnPage(state);
   if (document.querySelector('[data-winner-name]')) renderResultPage(state);
