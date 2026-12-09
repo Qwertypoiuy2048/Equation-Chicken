@@ -8,7 +8,7 @@ createButton.addEventListener('click', function () {
     document.querySelector(".create-game").classList.add("hidden");
 });
 
-join_button = document.querySelector(".join-game");
+const join_button = document.querySelector(".join-game");
 join_button.addEventListener("submit", async function (event) {
     event.preventDefault();
     // Attempts to join a game with the provided game code
@@ -39,8 +39,8 @@ join_button.addEventListener("submit", async function (event) {
 });
 
 
-join_button = document.querySelector(".play-local");
-join_button.addEventListener("click", function () {
+const play_L_button = document.querySelector(".play-local");
+play_L_button.addEventListener("click", function () {
     // makes a new blank game
     const state = EquationChicken.createState();
     EquationChickenRoom.saveState(state);
@@ -54,8 +54,8 @@ join_button.addEventListener("click", function () {
 });
 
 
-join_button = document.querySelector(".play-online");
-join_button.addEventListener("click", async function () {
+const play_O_button = document.querySelector(".play-online");
+play_O_button.addEventListener("click", async function () {
     try {
         // makes a new blank game
         const state = EquationChicken.createState();

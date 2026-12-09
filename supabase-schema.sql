@@ -228,5 +228,5 @@ grant execute on function public.join_room(text, text) to anon, authenticated;
 grant execute on function public.publish_room_state(uuid, bigint, text, jsonb) to anon, authenticated;
 
 -- Optional cleanup query for abandoned prototype rooms:
-delete from public.rooms
-where last_activity_at < timezone('utc', now()) - interval '48 hours';
+-- delete from public.rooms
+-- where last_activity_at < timezone('utc', now()) - interval '48 hours';

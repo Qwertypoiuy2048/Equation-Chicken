@@ -4,6 +4,8 @@ let finalGraphSketch = null;
 let activeDrawingTool = 'freehand';
 let challengeBounds = { xMin: -10, xMax: 10, yMin: -10, yMax: 10 };
 let challengeViewInitialized = false;
+let onlineDrawingDraft = [];
+let onlineDrawingOwner = null;
 const Game = typeof EquationChicken === 'object' ? EquationChicken : null;
 const DEFAULT_STATE = Game ? Game.DEFAULT_STATE : {};
 let verifiedEquation = null;
@@ -13,6 +15,7 @@ const gameSession = {
   state: null,
   roomId: null,
   roomCode: null,
+  roomStatus: null,
   playerNumber: null,
   sessionId: null,
   stateVersion: 0,
@@ -36,17 +39,57 @@ function saveState(state) {
     return Promise.reject(new Error('Online room context is not ready.'));
   }
 
-  gameSession.state = Game.createState(state);
+  const nextState = Game.createState(state);
   return EquationChickenRoom.publishRoomState(
     gameSession.roomId,
-    gameSession.state,
+    nextState,
     gameSession.stateVersion,
     gameSession.sessionId
   ).then(room => {
     gameSession.stateVersion = room.state_version;
+    gameSession.roomStatus = room.status;
     gameSession.state = Game.createState(room.state_json);
     return gameSession.state;
+  }).catch(async error => {
+    await reloadOnlineState();
+    throw error;
   });
+}
+
+function isOnlineMode() {
+  return gameSession.mode === 'online';
+}
+
+function isOnlineRoomReady() {
+  return !isOnlineMode() || gameSession.roomStatus === 'ready' || gameSession.roomStatus === 'active';
+}
+
+function setOnlineStatus(message, kind = 'info') {
+  const status = document.querySelector('[data-online-status]');
+  if (!status) return;
+  status.hidden = !isOnlineMode() || !message;
+  status.textContent = message || '';
+  status.classList.toggle('error', kind === 'error');
+}
+
+function roomStatusMessage(connectionStatus = null) {
+  if (gameSession.roomStatus === 'waiting') return 'Waiting for the other player to join.';
+  if (connectionStatus && connectionStatus !== 'SUBSCRIBED') return `Room connection: ${connectionStatus.toLowerCase()}.`;
+  return gameSession.roomCode ? `Online · Room ${gameSession.roomCode}` : 'Online room connected.';
+}
+
+function onlineActionAllowed() {
+  if (!isOnlineMode() || isOnlineRoomReady()) return true;
+  setOnlineStatus(roomStatusMessage());
+  return false;
+}
+
+function canEditTurn(state) {
+  return onlineActionAllowed() && (!isOnlineMode() || state.currentPlayer === gameSession.playerNumber);
+}
+
+function canDraw(state) {
+  return onlineActionAllowed() && (!isOnlineMode() || state.drawer === gameSession.playerNumber);
 }
 
 function playerName(player) {
@@ -122,19 +165,59 @@ function navigate(url) {
   window.location.href = destination.href;
 }
 
-function startChallenge(state) {
-  Game.startChallenge(state);
-  saveState(state);
+function preserveOnlineLinks() {
+  if (!isOnlineMode()) return;
+  document.querySelectorAll('a[href$=".html"]').forEach(link => {
+    const destination = new URL(link.href, window.location.href);
+    destination.searchParams.set('mode', 'online');
+    destination.searchParams.set('roomId', gameSession.roomId);
+    destination.searchParams.set('roomCode', gameSession.roomCode || '');
+    link.href = destination.href;
+  });
 }
 
-function finishMatch(state, winner, result) {
+async function reloadOnlineState(message = 'The game changed. Review the latest state and retry your action.') {
+  if (!isOnlineMode() || !gameSession.roomId) return;
+  try {
+    const room = await EquationChickenRoom.getRoom(gameSession.roomId);
+    if (!room) throw new Error('The online room is no longer available.');
+    gameSession.roomStatus = room.status;
+    gameSession.stateVersion = room.state_version;
+    renderOnlineState(room.state_json);
+    setOnlineStatus(message, 'error');
+  } catch (error) {
+    setOnlineStatus(error instanceof Error ? error.message : String(error), 'error');
+  }
+}
+
+function startChallenge(state) {
+  Game.startChallenge(state);
+  return saveState(state);
+}
+
+async function finishMatch(state, winner, result) {
   Game.finishMatch(state, winner, result);
-  saveState(state);
+  await saveState(state);
   navigate('result.html');
 }
 
 function resetForNextMatch(state) {
-  saveState(Game.nextMatch(state));
+  return saveState(Game.nextMatch(state));
+}
+
+function visibleDrawings(state) {
+  return isOnlineMode() ? [...state.drawings, ...onlineDrawingDraft] : state.drawings;
+}
+
+function addOnlineDraftStroke(stroke) {
+  if (stroke.tool === 'plotter' && onlineDrawingDraft.at(-1) === stroke) return;
+  onlineDrawingDraft.push(stroke);
+}
+
+function refreshOnlineDraftCanvas(state) {
+  if (isOnlineMode() && challengeGraphSketch) {
+    challengeGraphSketch.update({ drawings: visibleDrawings(state) });
+  }
 }
 
 function setupCanvas(canvas, initialState) {
@@ -193,15 +276,21 @@ function setupCanvas(canvas, initialState) {
     context.lineTo(position.x, position.y);
     context.stroke();
   });
-  canvas.addEventListener('pointerup', () => { drawing = false; saveState(state); });
-  canvas.addEventListener('pointercancel', () => { drawing = false; saveState(state); });
+  canvas.addEventListener('pointerup', () => {
+    drawing = false;
+    if (!isOnlineMode()) saveState(state);
+  });
+  canvas.addEventListener('pointercancel', () => {
+    drawing = false;
+    if (!isOnlineMode()) saveState(state);
+  });
   window.addEventListener('resize', resize);
   resize();
 
   const controller = {
     clear() {
       state.drawings = state.drawings.filter(stroke => stroke.player !== state.drawer);
-      saveState(state);
+      if (!isOnlineMode()) saveState(state);
       redraw();
     },
     freeze() { canvas.dataset.frozen = 'true'; },
@@ -330,8 +419,12 @@ function renderChallengePage(state) {
     challengeBounds = { ...state.bounds };
     challengeViewInitialized = true;
   }
-  if (!state.challengedPlayer) startChallenge(state);
+  if (!state.challengedPlayer && !isOnlineMode()) startChallenge(state);
   const drawer = state.drawer || state.challengedPlayer;
+  if (isOnlineMode() && drawer !== onlineDrawingOwner) {
+    onlineDrawingDraft = [];
+    onlineDrawingOwner = drawer;
+  }
   const ui = Game.getChallengeUi(state.phase);
   if (scratchEquation && !scratchEquation.dataset.initialized) {
     scratchEquation.value = state.equation;
@@ -346,40 +439,79 @@ function renderChallengePage(state) {
       challengeGraphSketch = EquationGraph.createGraphSketch(graphHost, {
         mode: 'drawing',
         onStroke(stroke) {
-          if (stroke.tool !== 'plotter' || state.drawings[state.drawings.length - 1] !== stroke) state.drawings.push(stroke);
-          saveState(state);
+          if (isOnlineMode()) {
+            addOnlineDraftStroke(stroke);
+            refreshOnlineDraftCanvas(state);
+          }
+          else {
+            if (stroke.tool !== 'plotter' || state.drawings[state.drawings.length - 1] !== stroke) state.drawings.push(stroke);
+            saveState(state);
+          }
         },
-        onClear(player) { state.drawings = state.drawings.filter(stroke => stroke.player !== player); saveState(state); },
+        onClear(player) {
+          if (isOnlineMode()) {
+            onlineDrawingDraft = onlineDrawingDraft.filter(stroke => stroke.player !== player);
+            refreshOnlineDraftCanvas(state);
+          }
+          else {
+            state.drawings = state.drawings.filter(stroke => stroke.player !== player);
+            saveState(state);
+          }
+        },
         onUndo(player) {
-          const index = state.drawings.map(stroke => stroke.player).lastIndexOf(player);
-          if (index >= 0) state.drawings.splice(index, 1);
-          saveState(state);
+          if (isOnlineMode()) {
+            const index = onlineDrawingDraft.map(stroke => stroke.player).lastIndexOf(player);
+            if (index >= 0) onlineDrawingDraft.splice(index, 1);
+            refreshOnlineDraftCanvas(state);
+          } else {
+            const index = state.drawings.map(stroke => stroke.player).lastIndexOf(player);
+            if (index >= 0) state.drawings.splice(index, 1);
+            saveState(state);
+          }
         }
       });
     }
     challengeGraphSketch.update({
       equation: state.equation,
-      drawings: state.drawings,
+      drawings: visibleDrawings(state),
       activePlayer: drawer,
       challengedPlayer: state.challengedPlayer,
-      frozen: ui.frozen,
+      frozen: ui.frozen || !canDraw(state),
       referenceVisible: ui.referenceVisible,
       mode: 'drawing',
       tool: activeDrawingTool,
       bounds: challengeBounds,
       onStroke(stroke) {
-        if (stroke.tool !== 'plotter' || state.drawings[state.drawings.length - 1] !== stroke) state.drawings.push(stroke);
-        saveState(state);
+        if (isOnlineMode()) {
+          addOnlineDraftStroke(stroke);
+          refreshOnlineDraftCanvas(state);
+        }
+        else {
+          if (stroke.tool !== 'plotter' || state.drawings[state.drawings.length - 1] !== stroke) state.drawings.push(stroke);
+          saveState(state);
+        }
       },
       onClear(player) {
-        const remaining = state.drawings.filter(stroke => stroke.player !== player);
-        state.drawings.splice(0, state.drawings.length, ...remaining);
-        saveState(state);
+        if (isOnlineMode()) {
+          onlineDrawingDraft = onlineDrawingDraft.filter(stroke => stroke.player !== player);
+          refreshOnlineDraftCanvas(state);
+        }
+        else {
+          const remaining = state.drawings.filter(stroke => stroke.player !== player);
+          state.drawings.splice(0, state.drawings.length, ...remaining);
+          saveState(state);
+        }
       },
       onUndo(player) {
-        const index = state.drawings.map(stroke => stroke.player).lastIndexOf(player);
-        if (index >= 0) state.drawings.splice(index, 1);
-        saveState(state);
+        if (isOnlineMode()) {
+          const index = onlineDrawingDraft.map(stroke => stroke.player).lastIndexOf(player);
+          if (index >= 0) onlineDrawingDraft.splice(index, 1);
+          refreshOnlineDraftCanvas(state);
+        } else {
+          const index = state.drawings.map(stroke => stroke.player).lastIndexOf(player);
+          if (index >= 0) state.drawings.splice(index, 1);
+          saveState(state);
+        }
       }
     });
   }
@@ -407,14 +539,17 @@ function renderChallengePage(state) {
   }
 }
 
-document.addEventListener('click', event => {
+document.addEventListener('click', async event => {
   const target = event.target.closest('[data-action], [data-tool]');
   if (!target) return;
   const state = loadState();
+  const sharedAction = target.dataset.action && target.dataset.action !== 'apply-view';
+  if (sharedAction && !onlineActionAllowed()) return;
 
   if (target.dataset.action === 'start-challenge') {
     event.preventDefault();
-    startChallenge(state);
+    if (!canEditTurn(state)) return;
+    await startChallenge(state);
     navigate('challenge.html');
     return;
   }
@@ -444,6 +579,7 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'start-edit') {
+    if (!canEditTurn(state)) return;
     const editor = document.querySelector('#equation-editor');
     const message = document.querySelector('#equation-message');
     setTurnEditing('equation');
@@ -458,6 +594,7 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'start-bounds') {
+    if (!canEditTurn(state)) return;
     const message = document.querySelector('#bounds-message');
     setTurnEditing('bounds');
     verifiedEquation = null;
@@ -469,6 +606,7 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'verify-equation') {
+    if (!canEditTurn(state)) return;
     const editor = document.querySelector('#equation-editor');
     const message = document.querySelector('#equation-message');
     const candidate = makeEquation(editor.value.trim());
@@ -497,6 +635,7 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'verify-bounds') {
+    if (!canEditTurn(state)) return;
     const message = document.querySelector('#bounds-message');
     const validation = readTurnBounds();
     if (!validation.valid) {
@@ -541,6 +680,7 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'accept-equation') {
+    if (!canEditTurn(state)) return;
     const editor = document.querySelector('#equation-editor');
     const message = document.querySelector('#equation-message');
     if (!verifiedEquation || verifiedEquation !== makeEquation(editor.value.trim())) {
@@ -549,7 +689,7 @@ document.addEventListener('click', event => {
       return;
     }
     Game.acceptTurnEquation(state, verifiedEquation);
-    saveState(state);
+    await saveState(state);
     verifiedEquation = null;
     verifiedTurnEdit = null;
     navigate('game.html');
@@ -557,6 +697,7 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'accept-bounds') {
+    if (!canEditTurn(state)) return;
     const message = document.querySelector('#bounds-message');
     const currentBounds = readTurnBounds();
     if (!verifiedTurnEdit || !currentBounds.valid || !sameBounds(verifiedTurnEdit, currentBounds.bounds)) {
@@ -565,7 +706,7 @@ document.addEventListener('click', event => {
       return;
     }
     Game.acceptTurnBounds(state, verifiedTurnEdit);
-    saveState(state);
+    await saveState(state);
     verifiedEquation = null;
     verifiedTurnEdit = null;
     navigate('game.html');
@@ -573,10 +714,11 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'revert-equation') {
+    if (!canEditTurn(state)) return;
     const editor = document.querySelector('#equation-editor');
     const message = document.querySelector('#equation-message');
     Game.revertEquation(state);
-    saveState(state);
+    await saveState(state);
     editor.value = equationExpression(state.equation);
     setTurnBounds(state.bounds);
     const accept = document.querySelector('[data-action="accept-equation"]');
@@ -592,9 +734,10 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'revert-bounds') {
+    if (!canEditTurn(state)) return;
     const message = document.querySelector('#bounds-message');
     Game.revertEquation(state);
-    saveState(state);
+    await saveState(state);
     setTurnBounds(state.bounds);
     const accept = document.querySelector('[data-action="accept-bounds"]');
     accept.disabled = true;
@@ -609,37 +752,42 @@ document.addEventListener('click', event => {
 
   if (target.dataset.action === 'next-match') {
     event.preventDefault();
-    resetForNextMatch(state);
+    await resetForNextMatch(state);
     navigate('game.html');
     return;
   }
 
   if (target.dataset.action === 'award-player') {
     event.preventDefault();
-    finishMatch(state, Number(target.dataset.winner), 'final-judgment');
+    await finishMatch(state, Number(target.dataset.winner), 'final-judgment');
     return;
   }
 
   if (target.dataset.action === 'resolve-draw') {
     event.preventDefault();
     Game.resolveDraw(state);
-    saveState(state);
+    await saveState(state);
     renderResultPage(state);
     return;
   }
 
   if (target.dataset.action === 'complete-accepted') {
     event.preventDefault();
-    finishMatch(state, state.drawer, 'accepted-drawing');
+    await finishMatch(state, state.drawer, 'accepted-drawing');
     return;
   }
 
-  if (target.dataset.action === 'clear-drawing' && challengeGraphSketch) challengeGraphSketch.clearCurrent();
-  if (target.dataset.action === 'undo-drawing' && challengeGraphSketch) challengeGraphSketch.undoCurrent();
+  if (target.dataset.action === 'clear-drawing' && challengeGraphSketch && canDraw(state)) challengeGraphSketch.clearCurrent();
+  if (target.dataset.action === 'undo-drawing' && challengeGraphSketch && canDraw(state)) challengeGraphSketch.undoCurrent();
 
   if (target.dataset.action === 'submit-drawing') {
+    if (!canDraw(state)) return;
+    if (isOnlineMode()) {
+      state.drawings.push(...onlineDrawingDraft);
+    }
     Game.submitDrawing(state);
-    saveState(state);
+    await saveState(state);
+    if (isOnlineMode()) onlineDrawingDraft = [];
     if (state.phase === 'final-judgment') {
       navigate('result.html');
       return;
@@ -648,24 +796,28 @@ document.addEventListener('click', event => {
   }
 
   if (target.dataset.action === 'accept-drawing') {
+    if (isOnlineMode() && state.challenger !== gameSession.playerNumber) return;
     Game.acceptDrawing(state);
-    saveState(state);
+    await saveState(state);
     renderChallengePage(state);
   }
 
   if (target.dataset.action === 'reject-drawing') {
+    if (isOnlineMode() && state.challenger !== gameSession.playerNumber) return;
     Game.rejectDrawing(state);
-    saveState(state);
+    await saveState(state);
     renderChallengePage(state);
   }
 
   if (target.dataset.action === 'accept-loss' || target.dataset.action === 'forfeit') {
-    finishMatch(state, state.challenger, target.dataset.action === 'forfeit' ? 'forfeit' : 'accepted-loss');
+    if (!canDraw(state)) return;
+    await finishMatch(state, state.challenger, target.dataset.action === 'forfeit' ? 'forfeit' : 'accepted-loss');
   }
 
   if (target.dataset.action === 'counter-challenge') {
+    if (!canDraw(state)) return;
     Game.counterChallenge(state);
-    saveState(state);
+    await saveState(state);
     renderChallengePage(state);
   }
 });
@@ -696,39 +848,48 @@ else {
 }
 
 async function bootstrapOnlineMode() {
+  gameSession.mode = 'online';
   const context = EquationChickenRoom.loadRoomContext();
   const roomId = params.get('roomId') || context?.roomId;
   if (!roomId) {
-    console.warn('Online mode requires a roomId.');
+    setOnlineStatus('Online mode requires a room ID.', 'error');
     return;
   }
 
-  gameSession.mode = 'online';
   gameSession.roomId = roomId;
   gameSession.roomCode = params.get('roomCode') || context?.roomCode || null;
   gameSession.playerNumber = context?.playerNumber || null;
   gameSession.sessionId = context?.sessionId || EquationChickenRoom.getOrCreateSessionId();
+  setOnlineStatus('Connecting to the online room...');
+  preserveOnlineLinks();
 
   try {
     const room = await EquationChickenRoom.getRoom(roomId);
     if (!room) {
-      console.warn('Online room was not found.');
+      setOnlineStatus('Online room was not found.', 'error');
       return;
     }
 
+    gameSession.roomStatus = room.status;
+    if (!gameSession.playerNumber) {
+      gameSession.playerNumber = room.player_1_session === gameSession.sessionId ? 1 : room.player_2_session === gameSession.sessionId ? 2 : null;
+    }
     gameSession.stateVersion = room.state_version;
     renderOnlineState(room.state_json);
+    setOnlineStatus(roomStatusMessage());
 
     gameSession.unsubscribe = EquationChickenRoom.subscribeToRoom(
       roomId,
       updatedRoom => {
+        gameSession.roomStatus = updatedRoom.status;
         gameSession.stateVersion = updatedRoom.state_version;
         renderOnlineState(updatedRoom.state_json);
+        setOnlineStatus(roomStatusMessage());
       },
-      connection => console.log('Online room connection:', connection.status)
+      connection => setOnlineStatus(roomStatusMessage(connection.status), connection.connected ? 'info' : 'error')
     );
   } catch (error) {
-    console.warn('Unable to load online room:', error);
+    setOnlineStatus(error instanceof Error ? error.message : String(error), 'error');
   }
 }
 

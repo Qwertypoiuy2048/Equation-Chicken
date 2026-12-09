@@ -18,6 +18,28 @@ test('all primary pages load shared CSS, state, and browser scripts', () => {
   }
 });
 
+test('online pages expose status surfaces and preserve room navigation context', () => {
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.match(html, /data-online-status/);
+  }
+
+  const browserScript = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
+  assert.match(browserScript, /gameSession\.roomStatus/);
+  assert.match(browserScript, /preserveOnlineLinks/);
+  assert.match(browserScript, /reloadOnlineState/);
+  assert.match(browserScript, /onlineDrawingDraft/);
+  assert.match(browserScript, /!state\.challengedPlayer && !isOnlineMode\(\)/);
+});
+
+test('room lobby uses scoped element declarations', () => {
+  const roomScript = fs.readFileSync(path.join(root, 'room.js'), 'utf8');
+  assert.doesNotMatch(roomScript, /\bjoin_button\s*=/);
+  assert.match(roomScript, /const joinForm/);
+  assert.match(roomScript, /const playLocalButton/);
+  assert.match(roomScript, /const playOnlineButton/);
+});
+
 test('the turn page binds its displayed equation to shared state', () => {
   const html = fs.readFileSync(path.join(root, 'game.html'), 'utf8');
   const browserScript = fs.readFileSync(path.join(root, 'script.js'), 'utf8');

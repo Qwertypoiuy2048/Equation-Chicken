@@ -70,6 +70,19 @@ button {
     border-color: var(--accent);
 }
 
+.online-status {
+    margin: 12px 0 0;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+}
+
+.online-status.error {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
 .topbar {
     padding: 20px 24px;
     display: flex;
