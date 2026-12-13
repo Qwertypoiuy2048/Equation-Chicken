@@ -18,6 +18,8 @@
 
 [hidden] {
     display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 body {
@@ -579,9 +581,13 @@ main {
 }
 
 /* ↓ My Stuff: ↓*/
+
 .hidden {
     display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
+
 #errors{
     border: var(--danger) 2px solid;
     color: var(--danger);
@@ -593,6 +599,96 @@ main {
     gap: 10px;
     justify-content: center;
     align-items: center;
+}
+
+.game-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    width: 95%;
+    gap: 15px;
+}
+
+.new-game-options {
+    display: flex;
+    justify-content: center;
+}
+
+.play-local {
+    border: 9px double black;
+    padding: auto;
+    border-radius: 10%;
+    width: 100%;
+    height: 100%;
+}
+
+.play-online {
+    border: 9px double black;
+    padding: auto;
+    width: 100%;
+    height: 100%;
+    border-radius: 10%;
+}
+
+.join-game {
+    border: 9px double black;
+    padding: 5px;
+    border-radius: 10%;
+}
+
+.create-game {
+    border: 9px double black;
+    padding: auto;
+    width: 100%;
+    height: 100%;
+    border-radius: 10%;
+}
+
+.game-options h2{
+    width: 100%;
+    text-align: center;
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.loading-box {
+    background-color: white;
+    padding: 24px 36px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Had to look up this, but totally worth it */
+.throbber {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #e0e0e0;
+    border-top: 4px solid #3498db;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
 }
 
 /* ↑ My Stuff: ↑*/
