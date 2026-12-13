@@ -671,7 +671,8 @@ main {
     gap: 5px;
 }
 
-/* Had to look up this, but totally worth it */
+/* Had to look up this, but totally worth it 
+Credit to DEV Community (dev.to) */
 .throbber {
     width: 40px;
     height: 40px;
