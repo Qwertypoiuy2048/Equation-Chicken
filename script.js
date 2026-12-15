@@ -83,14 +83,29 @@ function setWaitingPopup(visible, message = 'Waiting for the other player to con
   if (text) text.textContent = message;
 }
 
-function updateWaitingPopup() {
+function waitingPlayerForState(state) {
+  if (!state) return null;
+  if (state.phase === 'turn') return state.currentPlayer;
+  if (state.phase === 'graphing' || state.phase === 'rejected') return state.drawer;
+  if (state.phase === 'judgment') return state.challenger;
+  return null;
+}
+
+function updateWaitingPopup(state = gameSession.state) {
   if (!isOnlineMode()) {
     setWaitingPopup(false);
     return;
   }
-  const waiting = gameSession.roomStatus === 'waiting'
-    || gameSession.otherPlayerConnected !== true;
-  setWaitingPopup(waiting);
+  if (gameSession.roomStatus === 'waiting' || gameSession.otherPlayerConnected !== true) {
+    setWaitingPopup(true, 'Waiting for the other player to connect...');
+    return;
+  }
+
+  const waitingPlayer = waitingPlayerForState(state);
+  const waitingForOtherPlayer = waitingPlayer && waitingPlayer !== gameSession.playerNumber;
+  setWaitingPopup(Boolean(waitingForOtherPlayer), waitingForOtherPlayer
+    ? `Waiting for player ${waitingPlayer} to make their move...`
+    : '');
 }
 
 function updateOtherPlayerSession(room) {
@@ -411,6 +426,7 @@ function renderFinalJudgmentGraph(state) {
 }
 
 function renderTurnPage(state) {
+  updateWaitingPopup(state);
   updateSharedText(state);
   setTurnEditing(false);
   const editor = document.querySelector('#equation-editor');
@@ -452,6 +468,7 @@ function renderEquationPreview(equation, issues = [], status = 'normal', changes
 }
 
 function renderChallengePage(state) {
+  updateWaitingPopup(state);
   const board = document.querySelector('#drawing-board');
   const drawActions = document.querySelector('#draw-actions');
   const judgeActions = document.querySelector('#judge-actions');
@@ -978,6 +995,7 @@ function renderOnlineState(serializedState) {
 }
 
 function renderResultPage(currentState) {
+  updateWaitingPopup(currentState);
   updateSharedText(currentState);
   setText('[data-final-equation]', currentState.equation);
   const finalJudgment = document.querySelector('#final-judgment');
