@@ -173,16 +173,23 @@
     return ensureRoom(roomFromRpc(data));
   }
 
-  function subscribeToRoom(roomId, onRoomUpdate, onConnectionChange = () => {}) {
+  function subscribeToRoom(roomId, onRoomUpdate, onConnectionChange = () => {}, onPresenceChange = () => {}, presenceKey = null) {
+    const channelOptions = presenceKey ? { config: { presence: { key: presenceKey } } } : undefined;
     const channel = client()
-      .channel(`equation-chicken-room-${roomId}`)
+      .channel(`equation-chicken-room-${roomId}`, channelOptions)
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}`
       }, payload => onRoomUpdate(payload.new))
-      .subscribe(status => onConnectionChange({
-        connected: status === 'SUBSCRIBED',
-        status
-      }));
+      .on('presence', { event: 'sync' }, () => onPresenceChange(channel.presenceState()))
+      .on('presence', { event: 'join' }, () => onPresenceChange(channel.presenceState()))
+      .on('presence', { event: 'leave' }, () => onPresenceChange(channel.presenceState()))
+      .subscribe(status => {
+        if (presenceKey && status === 'SUBSCRIBED') channel.track({ sessionId: presenceKey });
+        onConnectionChange({
+          connected: status === 'SUBSCRIBED',
+          status
+        });
+      });
 
     return () => client().removeChannel(channel);
   }

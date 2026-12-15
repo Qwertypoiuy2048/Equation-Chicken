@@ -19,6 +19,8 @@ const gameSession = {
   playerNumber: null,
   sessionId: null,
   stateVersion: 0,
+  otherPlayerSession: null,
+  otherPlayerConnected: null,
   unsubscribe: null
 };
 
@@ -70,6 +72,42 @@ function setOnlineStatus(message, kind = 'info') {
   status.hidden = !isOnlineMode() || !message;
   status.textContent = message || '';
   status.classList.toggle('error', kind === 'error');
+}
+
+function setWaitingPopup(visible, message = 'Waiting for the other player to connect...') {
+  const overlay = document.querySelector('#loading-overlay');
+  if (!overlay) return;
+  overlay.classList.toggle('hidden', !visible);
+  overlay.setAttribute('aria-hidden', String(!visible));
+  const text = overlay.querySelector('#loading-text');
+  if (text) text.textContent = message;
+}
+
+function updateWaitingPopup() {
+  if (!isOnlineMode()) {
+    setWaitingPopup(false);
+    return;
+  }
+  const waiting = gameSession.roomStatus === 'waiting'
+    || gameSession.otherPlayerConnected !== true;
+  setWaitingPopup(waiting);
+}
+
+function updateOtherPlayerSession(room) {
+  if (!gameSession.playerNumber) return;
+  gameSession.otherPlayerSession = gameSession.playerNumber === 1
+    ? room.player_2_session
+    : room.player_1_session;
+  if (!gameSession.otherPlayerSession) gameSession.otherPlayerConnected = false;
+  updateWaitingPopup();
+}
+
+function updateOtherPlayerPresence(presenceState) {
+  const otherSession = gameSession.otherPlayerSession;
+  gameSession.otherPlayerConnected = Boolean(otherSession)
+    && Object.values(presenceState || {}).flat()
+      .some(presence => presence.sessionId === otherSession);
+  updateWaitingPopup();
 }
 
 function setRoomCodeDisplay() {
@@ -191,6 +229,7 @@ async function reloadOnlineState(message = 'The game changed. Review the latest 
     const room = await EquationChickenRoom.getRoom(gameSession.roomId);
     if (!room) throw new Error('The online room is no longer available.');
     gameSession.roomStatus = room.status;
+    updateOtherPlayerSession(room);
     gameSession.stateVersion = room.state_version;
     renderOnlineState(room.state_json);
     setOnlineStatus(message, 'error');
@@ -858,6 +897,8 @@ else {
 
 async function bootstrapOnlineMode() {
   gameSession.mode = 'online';
+  gameSession.otherPlayerConnected = false;
+  updateWaitingPopup();
   const context = EquationChickenRoom.loadRoomContext();
   const roomId = params.get('roomId') || context?.roomId;
   if (!roomId) {
@@ -884,6 +925,7 @@ async function bootstrapOnlineMode() {
     if (!gameSession.playerNumber) {
       gameSession.playerNumber = room.player_1_session === gameSession.sessionId ? 1 : room.player_2_session === gameSession.sessionId ? 2 : null;
     }
+    updateOtherPlayerSession(room);
     gameSession.stateVersion = room.state_version;
     renderOnlineState(room.state_json);
     setRoomCodeDisplay();
@@ -894,11 +936,18 @@ async function bootstrapOnlineMode() {
       updatedRoom => {
         gameSession.roomStatus = updatedRoom.status;
         gameSession.stateVersion = updatedRoom.state_version;
+        updateOtherPlayerSession(updatedRoom);
         renderOnlineState(updatedRoom.state_json);
         setRoomCodeDisplay();
         setOnlineStatus(roomStatusMessage());
       },
-      connection => setOnlineStatus(roomStatusMessage(connection.status), connection.connected ? 'info' : 'error')
+      connection => {
+        if (!connection.connected) gameSession.otherPlayerConnected = false;
+        updateWaitingPopup();
+        setOnlineStatus(roomStatusMessage(connection.status), connection.connected ? 'info' : 'error');
+      },
+      updateOtherPlayerPresence,
+      gameSession.sessionId
     );
   } catch (error) {
     setOnlineStatus(EquationChickenRoom.formatError(error), 'error');
