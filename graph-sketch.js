@@ -46,8 +46,8 @@
         const bounds = view();
         const yStep = niceStep(bounds.yMax - bounds.yMin, 10);
         const xStep = squareGridStep(yStep, bounds, width, height);
-        p.background('#fbfcfd');
-        p.stroke('#dce2e8');
+        p.background('#ffffff');
+        p.stroke('#e2e8f0');
         p.strokeWeight(1);
         for (const value of tickValues(bounds.xMin, bounds.xMax, xStep)) {
           const x = graphToPixel({ x: value, y: 0 }).x;
@@ -100,11 +100,11 @@
 
       function drawStroke(stroke) {
         if (!stroke.points.length) return;
-        p.stroke(stroke.color || '#244b74');
+        p.stroke(stroke.color || '#38bdf8');
         p.strokeWeight(4);
         const points = stroke.coordinateSpace === 'graph' ? stroke.points.map(graphToPixel) : stroke.points;
         if (stroke.tool === 'point' || stroke.points.length === 1) {
-          p.fill(stroke.color || '#244b74');
+          p.fill(stroke.color || '#38bdf8');
           p.noStroke();
           p.circle(points[0].x, points[0].y, 9);
           return;
@@ -135,7 +135,7 @@
       p.draw = () => { drawGrid(); drawReference(); drawStrokes(); if (activeStroke) drawStroke(activeStroke); };
       p.mousePressed = () => {
         if (options.mode !== 'drawing' || options.frozen || p.mouseX < 0 || p.mouseY < 0 || p.mouseX > p.width || p.mouseY > p.height) return;
-        const color = options.activePlayer === options.challengedPlayer ? '#244b74' : '#b86b1f';
+        const color = options.activePlayer === 1 ? '#38bdf8' : '#fb923c';
         const point = pixelToGraph({ x: p.mouseX, y: p.mouseY });
         const coordinateSpace = 'graph';
         if (options.tool === 'point') {

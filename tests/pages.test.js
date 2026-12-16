@@ -155,7 +155,7 @@ test('shared CSS keeps hidden challenge sections hidden', () => {
 test('drawings and reference use separate colors without clearing the counter drawing', () => {
   const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
   const browserScript = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
-  assert.match(css, /--counter-drawing:\s*#b86b1f/);
+  assert.match(css, /--counter-drawing:\s*var\(--player-two\)/);
   assert.match(css, /--reference:\s*#2a8f52/);
   assert.match(browserScript, /setStrokeColor/);
   assert.doesNotMatch(browserScript, /if \(drawing\) drawing\.clear\(\);\s*renderChallengePage\(state\);/);

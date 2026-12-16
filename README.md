@@ -185,3 +185,5 @@ The current version includes the three-page turn/challenge/result flow, shared e
 - A fit-equation view command for the reference graph, with safeguards for discontinuities and extreme values.
 - Token removal and bans.
 - Editable left hand variables and relation/region graphing.
+
+https://coolors.co/0f172a-38bdf8-fb923c-334155-f8f1ff

@@ -167,6 +167,10 @@ function makeEquation(expression) {
   return expression ? `y = ${expression}` : '';
 }
 
+function markChoiceGroup(element, player) {
+  if (element && player) element.dataset.choicePlayer = String(player);
+}
+
 function readGraphBounds() {
   const values = ['x-min', 'x-max', 'y-min', 'y-max'].map(id => Number(document.querySelector(`#${id}`)?.value));
   if (values.some(value => !Number.isFinite(value))) return { valid: false, reason: 'All graph bounds must be numbers.' };
@@ -207,6 +211,14 @@ function setText(selector, value) {
 }
 
 function updateSharedText(state) {
+  if (document.body) {
+    const activePlayer = state.phase === 'graphing' || state.phase === 'rejected'
+        ? state.drawer
+        : state.phase === 'judgment'
+          ? state.challenger
+          : state.currentPlayer;
+    if (activePlayer) document.body.dataset.currentPlayer = String(activePlayer);
+  }
   setText('[data-score-player="1"]', state.scores[1]);
   setText('[data-score-player="2"]', state.scores[2]);
   setText('[data-current-player-name]', playerName(state.currentPlayer));
@@ -289,7 +301,7 @@ function setupCanvas(canvas, initialState) {
   const context = canvas.getContext('2d');
   let drawing = false;
   let state = initialState;
-  let strokeColor = '#244b74';
+  let strokeColor = '#38bdf8';
 
   function redraw() {
     const bounds = canvas.getBoundingClientRect();
@@ -428,6 +440,9 @@ function renderFinalJudgmentGraph(state) {
 function renderTurnPage(state) {
   updateWaitingPopup(state);
   updateSharedText(state);
+  markChoiceGroup(document.querySelector('#turn-actions'), state.currentPlayer);
+  markChoiceGroup(document.querySelector('#edit-actions'), state.currentPlayer);
+  markChoiceGroup(document.querySelector('#bounds-actions'), state.currentPlayer);
   setTurnEditing(false);
   const editor = document.querySelector('#equation-editor');
   const accept = document.querySelector('[data-action="accept-equation"]');
@@ -480,6 +495,10 @@ function renderChallengePage(state) {
   const status = document.querySelector('#challenge-status');
   const hint = document.querySelector('#graph-hint');
   const scratchEquation = document.querySelector('#scratch-equation');
+  markChoiceGroup(drawActions, state.drawer || state.challengedPlayer);
+  markChoiceGroup(judgeActions, state.challenger);
+  markChoiceGroup(rejectActions, state.drawer);
+  markChoiceGroup(acceptedActions, state.drawer);
   if (!challengeViewInitialized) {
     challengeBounds = { ...state.bounds };
     challengeViewInitialized = true;
@@ -1001,6 +1020,11 @@ function renderResultPage(currentState) {
   const finalJudgment = document.querySelector('#final-judgment');
   const matchResult = document.querySelector('#match-result');
   if (!finalJudgment || !matchResult) return;
+  markChoiceGroup(finalJudgment.querySelector('.result-actions'), currentState.challenger);
+  markChoiceGroup(matchResult.querySelector('.result-actions'), currentState.nextStartingPlayer);
+  finalJudgment.querySelector('[data-winner="1"]')?.setAttribute('data-result-choice', '1');
+  finalJudgment.querySelector('[data-winner="2"]')?.setAttribute('data-result-choice', '2');
+  finalJudgment.querySelector('[data-action="resolve-draw"]')?.setAttribute('data-result-choice', 'draw');
   const isChoosing = currentState.phase === 'final-judgment';
   finalJudgment.hidden = !isChoosing;
   matchResult.hidden = isChoosing;

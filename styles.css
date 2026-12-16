@@ -1,15 +1,18 @@
 :root {
     color-scheme: light;
-    --ink: #202124;
-    --muted: #666b73;
-    --line: #b8bec7;
-    --panel: #ffffff;
-    --canvas: #f3f5f7;
-    --accent: #244b74;
-    --counter-drawing: #b86b1f;
+    --ink: #0f172a;
+    --muted: #334155;
+    --line: #0f172a;
+    --panel: #cbd5e1;
+    --canvas: #334155;
+    --accent: #0f172a;
+    --player-one: #38bdf8;
+    --player-two: #fb923c;
+    --counter-drawing: var(--player-two);
     --reference: #2a8f52;
-    --accent-soft: #e7eef6;
+    --accent-soft: #e0f2fe;
     --danger: #8a3030;
+    --player-border: var(--line);
 }
 
 * {
@@ -30,6 +33,14 @@ body {
     font: 16px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
 }
 
+body[data-current-player="1"] {
+    --player-border: var(--player-one);
+}
+
+body[data-current-player="2"] {
+    --player-border: var(--player-two);
+}
+
 button {
     font: inherit;
 }
@@ -44,7 +55,7 @@ button {
 .panel,
 .actionbar,
 .state-tabs {
-    border: 1px solid var(--line);
+    border: 2px solid var(--player-border);
     background: var(--panel);
 }
 
@@ -54,7 +65,7 @@ button {
     gap: 8px;
     padding: 12px;
     margin-top: 16px;
-    border: 1px solid var(--line);
+    border: 2px solid var(--player-border);
     background: var(--panel);
 }
 
@@ -142,6 +153,14 @@ h2 {
     font-size: 22px;
 }
 
+[data-score-player="1"] {
+    color: var(--player-one);
+}
+
+[data-score-player="2"] {
+    color: var(--player-two);
+}
+
 .state-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -168,7 +187,7 @@ h2 {
 
 .tab:focus-visible,
 .action:focus-visible {
-    outline: 3px solid #8db7e1;
+    outline: 3px solid var(--player-one);
     outline-offset: 2px;
 }
 
@@ -253,7 +272,7 @@ main {
 }
 
 .equation-editor:focus-visible {
-    outline: 3px solid #8db7e1;
+    outline: 3px solid var(--player-border);
     outline-offset: 2px;
 }
 
@@ -272,8 +291,8 @@ main {
     gap: 10px;
     margin-top: 10px;
     padding: 12px;
-    border: 1px solid var(--line);
-    background: #f8fafc;
+    border: 2px solid var(--player-border);
+    background: var(--panel);
 }
 
 .turn-bounds-editor>.equation-editor-label {
@@ -342,8 +361,44 @@ main {
 }
 
 .scratch-equation:focus-visible {
-    outline: 3px solid #8db7e1;
+    outline: 3px solid var(--player-border);
     outline-offset: 2px;
+}
+
+[data-choice-player="1"] .action {
+    border-color: var(--player-one);
+}
+
+[data-choice-player="1"] .action.primary {
+    background: var(--player-one);
+    color: var(--ink);
+}
+
+[data-choice-player="2"] .action {
+    border-color: var(--player-two);
+}
+
+[data-choice-player="2"] .action.primary {
+    background: var(--player-two);
+    color: var(--ink);
+}
+
+#final-judgment .action[data-result-choice="1"] {
+    border-color: var(--player-one);
+    background: var(--player-one);
+    color: var(--ink);
+}
+
+#final-judgment .action[data-result-choice="2"] {
+    border-color: var(--player-two);
+    background: var(--player-two);
+    color: var(--ink);
+}
+
+#final-judgment .action[data-result-choice="draw"] {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #ffffff;
 }
 
 .action.ready {
@@ -419,8 +474,8 @@ main {
     position: relative;
     overflow: hidden;
     border: 1px solid var(--line);
-    background-color: #fbfcfd;
-    background-image: linear-gradient(#dce2e8 1px, transparent 1px), linear-gradient(90deg, #dce2e8 1px, transparent 1px);
+    background-color: #ffffff;
+    background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
     background-size: 32px 32px;
 }
 
@@ -528,7 +583,7 @@ main {
     inset: 0;
     display: grid;
     place-items: center;
-    background: rgba(243, 245, 247, .68);
+    background: rgba(248, 241, 255, .78);
     color: var(--accent);
     font-weight: 600;
     letter-spacing: .02em;
@@ -602,11 +657,13 @@ main {
 }
 
 .game-options {
+    background-color: var(--panel);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-around;
-    width: 95%;
+    width: 100%;
     gap: 15px;
+    padding: 15px;
 }
 
 .new-game-options {
@@ -615,33 +672,35 @@ main {
 }
 
 .play-local {
-    border: 9px double black;
+    border: 9px double var(--player-one);
     padding: auto;
     border-radius: 10%;
     width: 100%;
     height: 100%;
+    background-color: var(--panel);
 }
 
 .play-online {
-    border: 9px double black;
+    border: 9px double var(--player-two);
     padding: auto;
     width: 100%;
     height: 100%;
     border-radius: 10%;
+    background-color: var(--panel);
 }
 
 .join-game {
-    border: 9px double black;
+    border: 9px double var(--player-two);
     padding: 5px;
     border-radius: 10%;
 }
 
 .create-game {
-    border: 9px double black;
-    padding: auto;
+    border: 9px double var(--player-one);
     width: 100%;
     height: 100%;
     border-radius: 10%;
+    background-color: var(--panel);
 }
 
 .game-options h2{
@@ -677,7 +736,7 @@ Credit to DEV Community (dev.to) */
     width: 40px;
     height: 40px;
     border: 4px solid #e0e0e0;
-    border-top: 4px solid #3498db;
+    border-top: 4px solid var(--player-one);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
