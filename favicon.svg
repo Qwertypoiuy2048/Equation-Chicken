@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Background -->
+  <rect width="64" height="64" fill="#0F172A"/>
+
+  <!-- Coordinate Axes -->
+  <path d="M32 10V54M10 32H54" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Player 1 Curve (Blue Parabola) -->
+  <path d="M14 16C22 50 42 50 50 16" stroke="#38BDF8" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Player 2 Curve (Orange Cubic/Wave) -->
+  <path d="M12 46C24 46 28 18 52 18" stroke="#FB923C" stroke-width="6" stroke-linecap="round"/>
+</svg>
